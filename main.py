@@ -1,31 +1,56 @@
 import requests
+from datetime import datetime, timedelta
 from send_email import send_email
 
-topic = "apple"
+# ------------------------------
+# Configuration
+# ------------------------------
+topic = "apple" # or any topic you want
+api_key = "52fe855697834154a907cc801413980f" # replace with your own key
 
-api_key = "52fe855697834154a907cc801413980f"
+# Build date range dynamically (7 days ago → today)
+today = datetime.now()
+seven_days_ago = today - timedelta(days=7)
+from_date = seven_days_ago.strftime("%Y-%m-%d")
+to_date = today.strftime("%Y-%m-%d")
+
+# Construct API URL safely
 url = ("https://newsapi.org/v2/everything?"
        f"q={topic}&"
-       "from=2024-11-08&"
-       "to=2024-11-08&"
+       f"from={from_date}&"
+       f"to={to_date}&"
        "sortBy=popularity&"
-       "apiKey=52fe855697834154a907cc801413980f&"
+       f"apiKey={api_key}"
        "language=en")
 
-# Make request
-request = requests.get(url)
+# ------------------------------
+# Make API request
+# ------------------------------
+response = requests.get(url)
+content = response.json()
 
-# Get dictionary with data
-content = request.json()
+# ------------------------------
+# Handle API errors gracefully
+# ------------------------------
+if "articles" not in content:
+    print("❌ Error fetching news articles:")
+    print(content.get("message", "Unknown error"))
+    exit()
 
-# Access the article titles and description
-body = ""
-for article in content["articles"][:20]:
-    if article["title"] is not None:
-        body = ("Subject: Today's news"
-                + "\n" + body + article["title"] + "\n"
-                + article["description"]
-                + "\n" + article["url"] + 2*"\n")
+# ------------------------------
+# Build email body
+# ------------------------------
+articles = content["articles"][:20]
+body = "Subject: Today's News Digest\n\n"
 
-body = body.encode("utf-8")
-send_email(message=body)
+for article in articles:
+    title = article.get("title", "No title")
+    description = article.get("description", "No description")
+    url = article.get("url", "")
+    body += f"{title}\n{description}\n{url}\n\n"
+
+# ------------------------------
+# Send email
+# ------------------------------
+send_email(message=body.encode("utf-8"))
+print("✅ Email sent successfully!")
