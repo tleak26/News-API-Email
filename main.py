@@ -1,3 +1,4 @@
+import os
 import requests
 from datetime import datetime, timedelta
 from send_email import send_email
@@ -5,8 +6,15 @@ from send_email import send_email
 # ------------------------------
 # Configuration
 # ------------------------------
-topic = "apple" # or any topic you want
-api_key = "52fe855697834154a907cc801413980f" # replace with your own key
+topic = "apple"  # or any topic you want
+
+# Read the NewsAPI key from an environment variable instead of hardcoding it.
+# Get a free key at https://newsapi.org, then set it before running:
+#   export NEWSAPI_KEY="your-newsapi-key"   (macOS/Linux)
+#   $env:NEWSAPI_KEY = "your-newsapi-key"    (Windows PowerShell)
+api_key = os.getenv("NEWSAPI_KEY")
+if not api_key:
+    raise ValueError("Missing NEWSAPI_KEY environment variable.")
 
 # Build date range dynamically (7 days ago → today)
 today = datetime.now()
@@ -20,7 +28,7 @@ url = ("https://newsapi.org/v2/everything?"
        f"from={from_date}&"
        f"to={to_date}&"
        "sortBy=popularity&"
-       f"apiKey={api_key}"
+       f"apiKey={api_key}&"
        "language=en")
 
 # ------------------------------
